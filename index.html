@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaSense AI — মাটি নিজেই বলবে, কখন পানি দরকার</title>
+<meta name="description" content="AquaSense AI মাটির আর্দ্রতা মেপে ঠিক সময়ে সেচ দেয়, পানির অপচয় বন্ধ করে।">
+<meta name="theme-color" content="#0F3D3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%232272B5'/%3E%3Cpath d='M11 21a5 5 0 0 0 5 5' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/fx.css">
+</head>
+<body>
+<a class="skip" href="#main">মূল অংশে যান</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="AquaSense AI — শুরুতে ফিরুন">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z" fill="#2272B5"/><path d="M11 21a5 5 0 0 0 5 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span>AquaSense AI</span>
+  </a>
+  <nav aria-label="প্রধান মেনু">
+    <a href="#keno-joruri">কেন জরুরি</a>
+    <a href="#kivabe">কীভাবে কাজ করে</a>
+    <a href="#manchitro">মানচিত্র</a>
+    <a href="#dashboard">লাইভ ড্যাশবোর্ড</a>
+    <a href="#hisab">পানি বাঁচানোর হিসাব</a>
+    <a href="#ai-model">AI মডেল</a>
+    <a href="#team">টিম</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- (ক) হিরো + মোশন গ্রাফিক্স প্লেয়ার -->
+<div class="hero-wrap">
+<div class="hero-bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><canvas id="fxCanvas"></canvas></div>
+<section class="hero" id="top" aria-labelledby="h1">
+  <div class="hero-text">
+    <h1 id="h1">মাটি নিজেই বলবে, কখন পানি দরকার</h1>
+    <p class="lede">AquaSense AI মাটির আর্দ্রতা মেপে ঠিক সময়ে সেচ দেয়, পানির অপচয় বন্ধ করে।</p>
+    <p class="rotor"><span>লক্ষ্য:</span><span class="rw" data-words="পানির অপচয় বন্ধ করা|ভূগর্ভস্থ পানি বাঁচানো|কৃষকের খরচ কমানো"><span>পানির অপচয় বন্ধ করা</span></span></p>
+    <div class="live-chip" id="heroChip">
+      <span class="drop" aria-hidden="true"><i></i></span>
+      <span><small>সেন্সরের আর্দ্রতা এখন</small><b><span id="heroM">–</span>%</b></span>
+      <em id="heroTag" data-live="0">সংযোগ হচ্ছে…</em>
+    </div>
+    <p class="support">Supported by StratifyX Global Group</p>
+    <a class="scroll-cue" href="#keno-joruri"><span class="mouse" aria-hidden="true"></span>নিচে দেখুন কেন জরুরি</a>
+  </div>
+
+  <div class="player" id="player" role="group" aria-roledescription="অ্যানিমেটেড গল্প" aria-label="AquaSense AI কীভাবে পানি বাঁচায়, ছয় দৃশ্যের অ্যানিমেশন">
+    <div class="stage">
+      <svg class="stage-svg" viewBox="0 0 960 540" role="img" aria-label="দৃশ্যের চিত্র; বর্ণনা নিচের ক্যাপশনে আছে">
+        <defs>
+          <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE5E6"/><stop offset="1" stop-color="#EAF3F0"/></linearGradient>
+          <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C9AD6"/><stop offset="1" stop-color="#2272B5"/></linearGradient>
+          <pattern id="rice" width="22" height="26" patternUnits="userSpaceOnUse">
+            <path d="M5 24V10M5 24c0-6-3-9-4-10M5 24c0-6 3-9 4-10M16 20V7M16 20c0-5-3-8-4-9M16 20c0-5 3-8 4-9" stroke="#3E7420" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </pattern>
+          <mask id="fcMask"><path class="fc-reveal" d="M480 284C560 295 630 316 690 328S780 342 850 350" pathLength="1" stroke="#fff" stroke-width="14" fill="none"/></mask>
+        </defs>
+
+        <!-- দৃশ্য ১: আন্দাজে সেচ -->
+        <g class="scene" id="s1">
+          <rect width="960" height="540" fill="url(#gSky)"/>
+          <rect y="400" width="960" height="140" fill="#B08A63"/>
+          <rect x="0" y="470" width="86" height="40" fill="#8C5A34"/>
+          <rect class="s1-drain" x="0" y="474" width="86" height="30" fill="url(#gWater)"/>
+          <text x="10" y="528" class="t-small" fill="#fff">নালা</text>
+          <rect x="86" y="318" width="520" height="152" fill="#8C5A34"/>
+          <rect x="98" y="330" width="496" height="128" fill="#6FA83F"/>
+          <rect x="98" y="330" width="496" height="128" fill="url(#rice)"/>
+          <rect class="s1-flood" x="98" y="330" width="496" height="128" fill="#2272B5" opacity=".55"/>
+          <path class="s1-spill" d="M90 440c-16 8-30 14-48 18v14h48z" fill="#2272B5"/>
+          <g class="s1-drops" fill="#2272B5"><circle cx="62" cy="478" r="4"/><circle cx="40" cy="488" r="4"/><circle cx="72" cy="492" r="3"/></g>
+          <text x="104" y="306" class="t-label" fill="#0F3D3E">ধানের প্লট</text>
+          <!-- পাম্প -->
+          <rect x="650" y="262" width="96" height="76" rx="8" fill="#0F3D3E"/>
+          <rect x="664" y="276" width="34" height="22" rx="3" fill="#8FC4EA"/>
+          <circle cx="728" cy="286" r="7" fill="#6FA83F"/>
+          <rect x="640" y="338" width="116" height="14" fill="#4B5D5E"/>
+          <path d="M650 306H560V326" stroke="#0F3D3E" stroke-width="12" fill="none" stroke-linejoin="round"/>
+          <path class="s1-stream" d="M560 334V372" stroke="#4C9AD6" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="6 10"/>
+          <!-- জলমাপক -->
+          <rect x="816" y="120" width="56" height="320" rx="10" fill="#fff" stroke="#0F3D3E" stroke-width="4"/>
+          <rect class="s1-level" x="822" y="126" width="44" height="308" rx="6" fill="url(#gWater)"/>
+          <line x1="800" y1="262" x2="888" y2="262" stroke="#8C5A34" stroke-width="4" stroke-dasharray="8 6"/>
+          <rect x="696" y="230" width="106" height="40" rx="6" fill="#fff"/>
+          <text x="749" y="259" class="t-label" fill="#6B4223" text-anchor="middle">দরকার</text>
+          <g class="s1-over"><rect x="696" y="146" width="106" height="40" rx="6" fill="#0F3D3E"/><text x="749" y="174" class="t-label" fill="#fff" text-anchor="middle">অপচয়</text></g>
+        </g>
+
+        <!-- দৃশ্য ২: নামছে ভূগর্ভের পানি -->
+        <g class="scene" id="s2">
+          <rect width="960" height="170" fill="url(#gSky)"/>
+          <rect y="140" width="960" height="30" fill="#6FA83F"/>
+          <rect y="140" width="960" height="30" fill="url(#rice)" opacity=".7"/>
+          <rect y="170" width="960" height="370" fill="#B08A63"/>
+          <rect y="260" width="960" height="40" fill="#9A7650"/>
+          <rect y="340" width="960" height="46" fill="#8C6A47"/>
+          <rect x="0" y="170" width="960" height="370" fill="#2A78B8"/>
+          <rect class="s2-cover" x="0" y="170" width="960" height="286" fill="#B08A63"/>
+          <!-- কূপ -->
+          <rect x="420" y="170" width="80" height="370" fill="#2A78B8"/>
+          <rect class="s2-air" x="420" y="170" width="80" height="286" fill="#223B3C"/>
+          <rect x="410" y="160" width="100" height="14" fill="#0F3D3E"/>
+          <rect x="446" y="100" width="28" height="64" fill="#4B5D5E"/>
+          <path d="M474 112h46v14" stroke="#4B5D5E" stroke-width="10" fill="none"/>
+          <!-- দাগ -->
+          <line x1="0" y1="236" x2="960" y2="236" stroke="#fff" stroke-width="3" stroke-dasharray="10 8"/>
+          <g class="s2-now"><line x1="0" y1="456" x2="960" y2="456" stroke="#fff" stroke-width="3" stroke-dasharray="10 8"/></g>
+          <rect x="518" y="192" width="424" height="40" rx="6" fill="#fff" opacity=".94"/>
+          <text x="530" y="220" class="t-label" fill="#0F3D3E">১৯৭০-এর দশক: প্রায় ৩০ ফুট নিচে</text>
+          <g class="s2-now"><rect x="518" y="412" width="424" height="40" rx="6" fill="#fff" opacity=".94"/>
+          <text x="530" y="440" class="t-label" fill="#0F3D3E">এখন: কোথাও ১৩০ ফুট পর্যন্ত নামে</text></g>
+          <rect x="26" y="40" width="190" height="40" rx="8" fill="#0F3D3E"/>
+          <text x="121" y="67" class="t-label" fill="#fff" text-anchor="middle">বরেন্দ্র অঞ্চল</text>
+        </g>
+
+        <!-- দৃশ্য ৩: সমাধান -->
+        <g class="scene" id="s3">
+          <rect width="960" height="540" fill="url(#gSky)"/>
+          <rect x="40" y="340" width="260" height="180" fill="#8C5A34"/>
+          <rect x="40" y="340" width="260" height="14" fill="#6FA83F"/>
+          <rect x="40" y="340" width="260" height="14" fill="url(#rice)" opacity=".8"/>
+          <rect x="172" y="318" width="16" height="170" rx="4" fill="#0F3D3E"/>
+          <rect x="166" y="420" width="28" height="12" rx="3" fill="#8FC4EA"/><rect x="166" y="448" width="28" height="12" rx="3" fill="#8FC4EA"/>
+          <path d="M180 318V270H330" stroke="#0F3D3E" stroke-width="5" fill="none" stroke-linejoin="round"/>
+          <path class="s3-l1" d="M180 318V270H330" stroke="#8FC4EA" stroke-width="5" fill="none" stroke-linejoin="round" stroke-dasharray="10 14"/>
+          <rect x="330" y="230" width="150" height="90" rx="8" fill="#0F3D3E"/>
+          <rect x="350" y="248" width="46" height="46" rx="4" fill="#2A5E60"/>
+          <g stroke="#8FC4EA" stroke-width="3"><path d="M404 256h58M404 270h58M404 284h40"/></g>
+          <text x="405" y="346" class="t-label" fill="#0F3D3E" text-anchor="middle">ESP32 বাক্স</text>
+          <text x="110" y="384" class="t-label" fill="#fff">মাটির সেন্সর</text>
+          <g fill="none" stroke="#2272B5" stroke-width="6" stroke-linecap="round">
+            <path class="s3-w1" d="M510 250a30 30 0 0 1 0-40"/>
+            <path class="s3-w2" d="M530 266a54 54 0 0 1 0-72"/>
+            <path class="s3-w3" d="M550 282a78 78 0 0 1 0-104"/>
+          </g>
+          <text x="520" y="306" class="t-label" fill="#1B5E96">WiFi</text>
+          <path class="s3-cloud" d="M660 190a46 46 0 0 1 14-90 60 60 0 0 1 114-4 50 50 0 0 1 24 94z" fill="#fff" stroke="#0F3D3E" stroke-width="4"/>
+          <text x="738" y="160" class="t-label" fill="#0F3D3E" text-anchor="middle">সার্ভার + AI</text>
+          <path class="s3-l2" d="M570 230C620 220 650 210 700 200" stroke="#2272B5" stroke-width="5" fill="none" stroke-dasharray="10 14"/>
+        </g>
+
+        <!-- দৃশ্য ৪: AI ভবিষ্যৎ দেখে -->
+        <g class="scene" id="s4">
+          <rect width="960" height="540" fill="#F7FAF9"/>
+          <rect x="110" y="226" width="770" height="102" fill="#6FA83F" opacity=".16"/>
+          <g stroke="#0F3D3E" stroke-width="2" opacity=".35"><line x1="110" y1="90" x2="110" y2="430"/><line x1="110" y1="430" x2="880" y2="430"/></g>
+          <line x1="110" y1="328" x2="880" y2="328" stroke="#8C5A34" stroke-width="3" stroke-dasharray="10 8"/>
+          <line x1="110" y1="226" x2="880" y2="226" stroke="#2272B5" stroke-width="2" stroke-dasharray="4 8"/>
+          <text x="100" y="334" class="t-label" fill="#6B4223" text-anchor="end">৩০%</text>
+          <text x="100" y="232" class="t-label" fill="#1B5E96" text-anchor="end">৬০%</text>
+          <text x="110" y="76" class="t-label" fill="#0F3D3E">মাটির আর্দ্রতা</text>
+          <text x="880" y="466" class="t-label" fill="#0F3D3E" text-anchor="end">সময় →</text>
+          <path class="s4-hist" d="M110 222C200 226 260 240 330 255S430 275 480 284" pathLength="1" stroke="#0F3D3E" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <g mask="url(#fcMask)"><path d="M480 284C560 295 630 316 690 328S780 342 850 350" stroke="#2272B5" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="1 14"/></g>
+          <line x1="480" y1="100" x2="480" y2="430" stroke="#0F3D3E" stroke-width="2" stroke-dasharray="3 6"/>
+          <text x="470" y="120" class="t-label" fill="#0F3D3E" text-anchor="end">এখন</text>
+          <circle cx="480" cy="284" r="9" fill="#0F3D3E"/>
+          <g class="s4-mark"><line x1="690" y1="328" x2="690" y2="200" stroke="#8C5A34" stroke-width="3"/>
+            <circle cx="690" cy="328" r="11" fill="#fff" stroke="#8C5A34" stroke-width="5"/>
+            <rect x="490" y="136" width="400" height="66" rx="8" fill="#0F3D3E"/>
+            <text x="690" y="167" class="t-label" fill="#fff" text-anchor="middle">প্রায় ৫ ঘণ্টা পরে শুকাবে</text>
+            <text x="690" y="192" class="t-small" fill="#BFE0F5" text-anchor="middle">(ছবির সংখ্যা উদাহরণ)</text></g>
+        </g>
+
+        <!-- দৃশ্য ৫: ঠিক সময়ে, ঠিক পরিমাণে -->
+        <g class="scene" id="s5">
+          <rect width="960" height="540" fill="url(#gSky)"/>
+          <rect x="40" y="330" width="560" height="190" fill="#8C5A34"/>
+          <rect x="40" y="330" width="560" height="16" fill="#6FA83F"/>
+          <rect x="40" y="330" width="560" height="16" fill="url(#rice)" opacity=".8"/>
+          <rect class="s5-wet" x="40" y="346" width="560" height="174" fill="#2272B5" opacity=".28"/>
+          <rect x="300" y="360" width="14" height="120" rx="4" fill="#0F3D3E"/>
+          <rect x="292" y="448" width="30" height="12" rx="3" fill="#8FC4EA"/>
+          <!-- পাম্প -->
+          <rect x="90" y="190" width="120" height="96" rx="10" fill="#0F3D3E"/>
+          <circle class="s5-led" cx="190" cy="212" r="9"/>
+          <rect x="106" y="210" width="44" height="26" rx="3" fill="#8FC4EA"/>
+          <path d="M150 262H260V320" stroke="#0F3D3E" stroke-width="12" fill="none" stroke-linejoin="round"/>
+          <g class="s5-drops" fill="#2272B5"><circle cx="260" cy="338" r="6"/><circle cx="252" cy="352" r="5"/><circle cx="270" cy="360" r="5"/></g>
+          <g class="s5-on"><text x="150" y="168" class="t-label" fill="#1B5E96" text-anchor="middle">পাম্প চালু</text></g>
+          <g class="s5-off"><text x="150" y="168" class="t-label" fill="#0F3D3E" text-anchor="middle">পাম্প বন্ধ</text></g>
+          <!-- বার -->
+          <rect x="780" y="110" width="60" height="102" fill="#8FC4EA"/>
+          <rect x="780" y="212" width="60" height="136" fill="#6FA83F"/>
+          <rect x="780" y="348" width="60" height="102" fill="#B08A63"/>
+          <rect class="s5-fill" x="790" y="280" width="40" height="170" rx="4" fill="#0F3D3E"/>
+          <rect x="780" y="110" width="60" height="340" rx="4" fill="none" stroke="#0F3D3E" stroke-width="4"/>
+          <text x="770" y="354" class="t-label" fill="#6B4223" text-anchor="end">৩০%</text>
+          <text x="770" y="218" class="t-label" fill="#1B5E96" text-anchor="end">৬০%</text>
+          <text x="810" y="92" class="t-label" fill="#0F3D3E" text-anchor="middle">আর্দ্রতা</text>
+        </g>
+
+        <!-- দৃশ্য ৬: শেষ কার্ড -->
+        <g class="scene" id="s6">
+          <rect width="960" height="540" fill="#0F3D3E"/>
+          <g fill="none" stroke="#8FC4EA" stroke-width="2" opacity=".35"><circle cx="480" cy="270" r="90"/><circle cx="480" cy="270" r="170"/><circle cx="480" cy="270" r="260"/><circle cx="480" cy="270" r="360"/></g>
+        </g>
+      </svg>
+
+      <div class="endcard" id="endcard" aria-hidden="true">
+        <p class="end-line">সেন্সর এখন কী জানাচ্ছে?</p>
+        <a class="btn" href="#dashboard" tabindex="-1" id="endBtn">লাইভ ড্যাশবোর্ড দেখুন</a>
+      </div>
+    </div>
+
+    <div class="caption">
+      <p class="cap-title" id="capTitle"></p>
+      <p class="cap-text" id="capText"></p>
+      <p class="cap-note" id="capNote"></p>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="ctl" id="btnPlay" aria-label="থামান">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g class="ic-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="ic-play" d="M8 5l11 7-11 7z"/></svg>
+        <span id="btnPlayTxt">থামান</span>
+      </button>
+      <button type="button" class="ctl" id="btnReplay" aria-label="শুরু থেকে আবার চালান">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+        <span>আবার চালান</span>
+      </button>
+      <div class="dots" id="dots" role="group" aria-label="দৃশ্য বাছুন"></div>
+      <button type="button" class="ctl ctl-icon" id="btnPrev" aria-label="আগের দৃশ্য"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg></button>
+      <button type="button" class="ctl ctl-icon" id="btnNext" aria-label="পরের দৃশ্য"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l8 7-8 7z"/></svg></button>
+    </div>
+    <p class="rm-note" id="rmNote" hidden>আপনার ডিভাইসে অ্যানিমেশন কমানোর সেটিং চালু আছে, তাই নিজে নিজে চলছে না। আগের ও পরের বোতামে দৃশ্য ধরে ধরে এগোন।</p>
+  </div>
+</section>
+</div>
+
+<!-- (খ) কেন জরুরি -->
+<section class="why" id="keno-joruri" aria-labelledby="whyH">
+  <div class="wrap why-grid">
+    <div class="why-main">
+      <h2 id="whyH">বরেন্দ্রসহ কিছু অঞ্চলে পানির উপর চাপ বাড়ছে</h2>
+      <p class="why-lead">নিচের তথ্যগুলো আঞ্চলিক ও জাতীয় সমস্যার ছবি। আমাদের সিস্টেম এর একটি ছোট সমাধান, পুরো সমাধান নয়।</p>
+      <dl class="facts">
+        <div class="fact"><dt>৭৫%</dt><dd>ধান সেচের প্রায় ৭৫% পানি আসে ভূগর্ভ থেকে। বোরো ধানে ১ কেজি ফলনে প্রায় ৩,০০০ লিটার পানি লাগে বলে BRRI-র অনুমান।<cite>সূত্র: The Daily Star, “Groundwater abuse takes toll on Barind”</cite></dd></div>
+        <div class="fact"><dt>৩২ ঘন কিমি</dt><dd>বাংলাদেশ বছরে প্রায় ৩২ ঘন কিলোমিটার ভূগর্ভস্থ পানি তোলে। তার প্রায় ৯০% যায় সেচে।<cite>সূত্র: Directorate of Groundwater Hydrology ও World Bank-এর যৌথ গবেষণা, The Financial Express-এ উদ্ধৃত</cite></dd></div>
+        <div class="fact"><dt>৫০%</dt><dd>কৃষিতে ব্যবহৃত ভূগর্ভস্থ পানির প্রায় ৫০% ব্যবহার হয় বরেন্দ্র অঞ্চলে।<cite>সূত্র: Rushton ও Khan, The Daily Star</cite></dd></div>
+        <div class="fact"><dt>৩০ ফুট থেকে ১৩০ ফুট</dt><dd>বরেন্দ্রে ১৯৭০-এর দশকে ভূগর্ভস্থ পানির স্তর প্রায় ৩০ ফুট নিচে ছিল। সেচ মৌসুম শেষে এখন কোথাও ১৩০ ফুট পর্যন্ত নামে।<cite>সূত্র: BMDA-র প্রকৌশলীর বক্তব্য, The Daily Star</cite></dd></div>
+      </dl>
+      <p class="caveat"><strong>একটি সতর্কতা:</strong> Palash et al. (২০১৫, Agricultural Water Management)-এর মতো কিছু গবেষণা বলে, সারা দেশে ভূগর্ভস্থ পানির ব্যবহার ততটা অ-টেকসই নাও হতে পারে। তবে বরেন্দ্র ও ঢাকার আশেপাশে অতিব্যবহারের কথা তারাও স্বীকার করে।</p>
+    </div>
+    <figure class="why-fig">
+      <svg viewBox="0 0 300 420" role="img" aria-labelledby="wellT wellD">
+        <title id="wellT">বরেন্দ্রের কূপে পানির স্তর নামার চিত্র</title>
+        <desc id="wellD">১৯৭০-এর দশকে পানির স্তর প্রায় ৩০ ফুট নিচে ছিল; এখন সেচ মৌসুম শেষে কোথাও ১৩০ ফুট পর্যন্ত নামে।</desc>
+        <rect width="300" height="420" fill="#16504F"/>
+        <rect y="40" width="300" height="380" fill="#B08A63"/>
+        <rect y="40" width="300" height="12" fill="#6FA83F"/>
+<!-- পানির স্তর: শুরুতে ৯২-এ, স্ক্রলে এলে ধীরে ধীরে ২৬২-তে নামে (শেষ অবস্থা আগের ছবির মতোই) -->
+        <rect y="92" width="300" height="328" fill="#2272B5"/>
+        <rect class="wf-cover" y="92" width="300" height="170" fill="#B08A63"/>
+        <rect y="140" width="300" height="26" fill="#9A7650"/>
+        <rect class="wf-air" x="120" y="40" width="60" height="290" fill="#223B3C"/>
+        <rect x="120" y="330" width="60" height="90" fill="#2272B5"/>
+        <line x1="10" y1="92" x2="290" y2="92" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"/>
+        <g class="wf-now"><line x1="10" y1="330" x2="290" y2="330" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"/></g>
+        <rect x="8" y="64" width="212" height="28" rx="5" fill="#0F3D3E"/>
+        <text x="16" y="84" class="t-small" fill="#fff">১৯৭০-এর দশক: প্রায় ৩০ ফুট</text>
+        <g class="wf-now"><rect x="8" y="302" width="204" height="28" rx="5" fill="#0F3D3E"/>
+        <text x="16" y="322" class="t-small" fill="#fff">এখন: কোথাও ১৩০ ফুট পর্যন্ত</text></g>
+        <path class="wf-arrow" d="M244 100v212" stroke="#fff" stroke-width="3" marker-end="url(#arr)"/>
+        <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#fff"/></marker></defs>
+        <text x="150" y="26" class="t-small" fill="#fff" text-anchor="middle">বরেন্দ্র অঞ্চলের কূপ (সরলীকৃত চিত্র)</text>
+      </svg>
+      <figcaption>ভূগর্ভস্থ পানির স্তর নেমে গেলে পাম্পকে আরও গভীর থেকে পানি তুলতে হয়।</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- (গ) কীভাবে কাজ করে -->
+<section class="how" id="kivabe" aria-labelledby="howH">
+  <div class="wrap">
+    <h2 id="howH">কীভাবে কাজ করে</h2>
+    <p class="sec-lead">চার ধাপে মাটির তথ্য পাম্প পর্যন্ত পৌঁছায়। আমাদের হাতে হার্ডওয়্যার বলতে একটি ESP32 আর একটিমাত্র মাটির আর্দ্রতা সেন্সর।</p>
+    <ol class="pipe" id="pipe">
+      <li class="pstep" data-i="0">
+        <span class="pnum" aria-hidden="true">১</span>
+        <svg viewBox="0 0 64 64" class="picon" aria-hidden="true"><rect x="28" y="6" width="8" height="44" rx="3" fill="#0F3D3E"/><rect x="25" y="30" width="14" height="6" rx="2" fill="#8FC4EA"/><rect x="25" y="40" width="14" height="6" rx="2" fill="#8FC4EA"/><path d="M6 54h52" stroke="#8C5A34" stroke-width="5" stroke-linecap="round"/></svg>
+        <h3>সেন্সর</h3>
+        <p>মাটিতে বসানো সেন্সর মাটি কতটা ভেজা তা মাপে।</p>
+      </li>
+      <li class="pstep" data-i="1">
+        <span class="pnum" aria-hidden="true">২</span>
+        <svg viewBox="0 0 64 64" class="picon" aria-hidden="true"><rect x="8" y="16" width="48" height="32" rx="5" fill="#0F3D3E"/><rect x="16" y="24" width="14" height="14" rx="2" fill="#2A5E60"/><path d="M36 26h14M36 32h14M36 38h9" stroke="#8FC4EA" stroke-width="3" stroke-linecap="round"/></svg>
+        <h3>ESP32</h3>
+        <p>ESP32 মানটিকে ০ থেকে ১০০ শতাংশে বদলে WiFi দিয়ে সার্ভারে পাঠায়।</p>
+      </li>
+      <li class="pstep" data-i="2">
+        <span class="pnum" aria-hidden="true">৩</span>
+        <svg viewBox="0 0 64 64" class="picon" aria-hidden="true"><path d="M16 46a10 10 0 0 1 2-19 14 14 0 0 1 27-3 11 11 0 0 1 3 22z" fill="#fff" stroke="#0F3D3E" stroke-width="3"/><path d="M26 40l6-8 6 8" stroke="#2272B5" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>সার্ভার ও AI</h3>
+        <p>সার্ভার ইতিহাস জমায়। AI সামনের কয়েক ঘণ্টার আর্দ্রতা আন্দাজ করে এবং পাম্পের সিদ্ধান্ত পাঠায়।</p>
+      </li>
+      <li class="pstep" data-i="3">
+        <span class="pnum" aria-hidden="true">৪</span>
+        <svg viewBox="0 0 64 64" class="picon" aria-hidden="true"><rect x="10" y="12" width="30" height="28" rx="5" fill="#0F3D3E"/><circle cx="33" cy="20" r="3" fill="#6FA83F"/><path d="M40 30h10v16" stroke="#0F3D3E" stroke-width="6" fill="none" stroke-linejoin="round"/><circle cx="50" cy="54" r="3.5" fill="#2272B5"/></svg>
+        <h3>পাম্প</h3>
+        <p>ESP32 সিদ্ধান্ত অনুযায়ী পাম্প চালায় বা থামায়। ৩০%-এর নিচে চালু, ৬০%-এর উপরে বন্ধ।</p>
+      </li>
+    </ol>
+    <div class="pipe-actions">
+      <button type="button" class="btn btn-ghost" id="pipeGo">ডেটার চলা দেখুন</button>
+      <p class="pipe-safe">নিরাপত্তা: ESP32 পাম্প সর্বোচ্চ ৬০ সেকেন্ড চালায়, তারপর ২ মিনিট বিরতি নেয়। ওয়েবসাইট এই সীমা বদলাতে পারে না, শুধু অনুরোধ জানায়। মাটি ৮০% বা বেশি ভেজা হলে সার্ভার সবসময় পাম্প বন্ধ রাখে।</p>
+    </div>
+  </div>
+</section>
+
+<!-- (ঘ) মানচিত্র -->
+<section class="mapsec" id="manchitro" aria-labelledby="mapH">
+  <div class="wrap">
+    <h2 id="mapH">বাংলাদেশের মাটি ও আর্দ্রতা</h2>
+    <p class="sec-lead">বিভাগে ক্লিক বা ট্যাপ করুন, কীবোর্ডে Tab দিয়ে এগিয়ে Enter চাপলেও হবে। ডান পাশে (মোবাইলে নিচে) সেই বিভাগের তথ্য আসবে।</p>
+    <div class="maptabs" role="radiogroup" aria-label="মানচিত্রের স্তর">
+      <button type="button" role="radio" aria-checked="true" data-layer="soil" class="mtab is-on">মাটির ধরন</button>
+      <button type="button" role="radio" aria-checked="false" data-layer="moist" class="mtab">মাটির আর্দ্রতা (ডেমো)</button>
+    </div>
+    <div class="map-grid">
+      <div class="map-box">
+        <svg id="bdMap" viewBox="0 0 560 785" role="group" aria-label="বাংলাদেশের আটটি বিভাগের মানচিত্র"></svg>
+        <p class="demo-tag" id="mapDemoTag" hidden>ডেমো ডেটা, সত্যিকারের পাঠ নয়</p>
+        <ul class="legend" id="mapLegend" aria-label="রঙের ব্যাখ্যা"></ul>
+      </div>
+      <aside class="map-panel" id="mapPanel" aria-live="polite" tabindex="-1">
+        <h3 id="mpTitle">একটি বিভাগ বাছুন</h3>
+        <div id="mpBody"><p class="empty">মানচিত্রে একটি বিভাগে ক্লিক করুন। সেখানকার প্রধান মাটি, বৈশিষ্ট্য ও সেচের সাধারণ পরামর্শ এখানে দেখা যাবে।</p></div>
+      </aside>
+    </div>
+    <p class="map-note">মাটির তথ্য আনুমানিক ও সরলীকৃত। দেশের প্রায় ৮০% ভূমি প্লাবনভূমি, ১২% পাহাড় ও ৮% টেরেস (মধুপুর ও বরেন্দ্র)। এক বিভাগে একাধিক ধরনের মাটি থাকে। আনুমানিক, বিস্তারিত জানতে SRDI মাটি জরিপ দেখুন।</p>
+  </div>
+</section>
+
+<!-- (ঙ) লাইভ ড্যাশবোর্ড -->
+<section class="dash" id="dashboard" aria-labelledby="dashH">
+  <div class="wrap">
+    <h2 id="dashH">লাইভ ড্যাশবোর্ড</h2>
+    <div class="banner" id="modeBanner" role="status"><span class="b-dot" aria-hidden="true"></span><span id="modeBannerTxt">সার্ভারের সাথে যোগাযোগ করা হচ্ছে…</span></div>
+
+    <div class="dash-box">
+      <div class="dcell dgauge">
+        <h3>এখনকার আর্দ্রতা</h3>
+        <svg id="gauge" viewBox="0 0 300 190" role="img" aria-label="আর্দ্রতার গজ"></svg>
+        <p class="gval"><span id="gaugeVal">–</span><span class="gunit">%</span></p>
+        <p class="gsub" id="gaugeSub">৩০%-এর নিচে চালু, ৬০%-এর উপরে বন্ধ</p>
+        <div class="pumprow"><span class="pump" id="pumpPill" data-state="off"><span class="pdot" aria-hidden="true"></span><span id="pumpTxt">বন্ধ</span></span></div>
+        <p class="gtime">শেষ আপডেট: <time id="lastUpd">–</time></p>
+        <p class="gdev" id="devName"></p>
+      </div>
+
+      <div class="dcell dhist">
+        <h3>আর্দ্রতার ইতিহাস ও পূর্বাভাস</h3>
+        <svg id="histChart" viewBox="0 0 560 280" role="img" aria-label="আর্দ্রতার ইতিহাসের গ্রাফ"></svg>
+        <p class="chart-note" id="chartNote"></p>
+      </div>
+
+      <div class="dcell dfc">
+        <h3>পূর্বাভাস</h3>
+        <p class="dryline" id="dryLine">–</p>
+        <table class="fc" id="fcTable">
+          <caption class="sr">কত ঘণ্টা পরে আর্দ্রতা কত শতাংশ হবে</caption>
+          <thead><tr><th scope="col">কত পরে</th><th scope="col">আর্দ্রতা</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="fc-note" id="fcNote"></p>
+      </div>
+
+      <form class="dcell dctl" id="ctlForm" autocomplete="off" novalidate>
+        <h3>পাম্প নিয়ন্ত্রণ</h3>
+        <p class="ctl-help">এখানকার বোতাম শুধু সার্ভারকে অনুরোধ জানায়। ESP32 নিজের নিরাপত্তা-সীমা (সর্বোচ্চ ৬০ সেকেন্ড চলা, ২ মিনিট বিরতি) নিজেই মানে।</p>
+
+        <label class="fld" for="tokenIn">নিয়ন্ত্রণের টোকেন</label>
+        <input id="tokenIn" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="server/.env-এর CONTROL_TOKEN">
+        <p class="hint">টোকেন শুধু এই পেজ খোলা থাকা পর্যন্ত মনে থাকে। পেজ রিফ্রেশ করলে আবার বসাতে হবে।</p>
+
+        <fieldset class="modes">
+          <legend>মোড বাছুন</legend>
+          <label class="mode"><input type="radio" name="mode" value="auto" checked><span><strong>অটো</strong><small>AI ও থ্রেশহোল্ড নিজে সিদ্ধান্ত নেয়</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="on"><span><strong>ম্যানুয়াল চালু</strong><small>অল্প সময়ের জন্য পাম্প চালু (সর্বোচ্চ ৬০ সেকেন্ড)</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="hold_off"><span><strong>ম্যানুয়াল বন্ধ রাখুন</strong><small>নির্দিষ্ট সময় পাম্প বন্ধ থাকবে</small></span></label>
+        </fieldset>
+
+        <div class="durrow" id="durOn" hidden>
+          <label class="fld" for="secSel">কত সেকেন্ড চালু থাকবে</label>
+          <select id="secSel"><option value="15">১৫ সেকেন্ড</option><option value="30" selected>৩০ সেকেন্ড</option><option value="60">৬০ সেকেন্ড (সর্বোচ্চ)</option></select>
+        </div>
+        <div class="durrow" id="durOff" hidden>
+          <label class="fld" for="holdSel">কতক্ষণ বন্ধ থাকবে</label>
+          <select id="holdSel"><option value="900">১৫ মিনিট</option><option value="1800" selected>৩০ মিনিট</option><option value="3600">১ ঘণ্টা</option><option value="7200">২ ঘণ্টা</option></select>
+        </div>
+
+        <button type="submit" class="btn" id="ctlBtn">অটো মোডে ফিরুন</button>
+        <div class="confirm" id="ctlConfirm" hidden role="alertdialog" aria-labelledby="cfTxt">
+          <p id="cfTxt"></p>
+          <div class="cf-row"><button type="button" class="btn" id="cfYes">হ্যাঁ, পাঠান</button><button type="button" class="btn btn-ghost" id="cfNo">বাতিল করুন</button></div>
+        </div>
+        <p class="ctl-msg" id="ctlMsg" role="status" aria-live="polite"></p>
+        <p class="ctl-active" id="ctlActive"></p>
+        <p class="latency">কমান্ড ESP32-র কাছে সরাসরি যায় না। ESP32 যখন পরের বার তথ্য পাঠাবে, তার উত্তরে কমান্ড পাবে। তাই পৌঁছাতে ESP32-র পাঠানোর বিরতির সমান দেরি হতে পারে।</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- (চ) পানি বাঁচানোর হিসাব -->
+<section class="calc" id="hisab" aria-labelledby="calcH">
+  <div class="wrap calc-grid">
+    <div>
+      <h2 id="calcH">পানি বাঁচানোর হিসাব</h2>
+      <p class="sec-lead">নিজের জমির তথ্য দিন। সঞ্চয়ের হার আপনি নিজে বাছুন, কারণ আমরা কোনো নির্দিষ্ট সঞ্চয়ের দাবি করছি না।</p>
+      <form id="calcForm" class="calc-form" novalidate>
+        <div class="two">
+          <div><label class="fld" for="cArea">জমির পরিমাণ</label><input id="cArea" type="number" min="0" step="any" inputmode="decimal" placeholder="যেমন ১০"></div>
+          <div><label class="fld" for="cUnit">একক</label><select id="cUnit"><option value="sot">শতাংশ</option><option value="bigha">বিঘা</option></select></div>
+        </div>
+        <div id="bighaRow" hidden><label class="fld" for="cBigha">১ বিঘা = কত শতাংশ</label><input id="cBigha" type="number" min="1" step="any" value="33" inputmode="decimal"><p class="hint">এলাকাভেদে বিঘার মাপ আলাদা হয়। ৩৩ ধরা হয়েছে, আপনার এলাকার মাপ বসান।</p></div>
+        <label class="fld" for="cPer">প্রতি শতাংশে একবার সেচে কত লিটার পানি যায়</label>
+        <input id="cPer" type="number" min="0" step="any" inputmode="decimal" placeholder="উদাহরণ: ৫০০০">
+        <label class="fld" for="cCount">মৌসুমে কতবার সেচ দেন</label>
+        <input id="cCount" type="number" min="0" step="1" inputmode="numeric" placeholder="যেমন ২০">
+        <label class="fld" for="cRate">সঞ্চয়ের হার: <output id="cRateOut">২০%</output></label>
+        <input id="cRate" type="range" min="5" max="50" step="5" value="20" aria-describedby="rateWarn">
+        <p class="warn" id="rateWarn">এটি উদাহরণমূলক অনুমান, আপনার জমিতে ভিন্ন হবে।</p>
+      </form>
+    </div>
+    <div class="calc-out" id="calcOut" aria-live="polite">
+      <h3>ফলাফল</h3>
+      <p class="empty" id="calcEmpty">জমির পরিমাণ, প্রতি শতাংশে পানি ও সেচের সংখ্যা দিলে এখানে হিসাব দেখা যাবে।</p>
+      <div id="calcRes" hidden>
+        <p class="res-big"><span id="rSaveL">–</span> <span class="res-u">লিটার কম লাগবে</span></p>
+        <div class="saver" aria-hidden="true"><i></i></div>
+        <p class="saver-l" aria-hidden="true"><span>মোট পানির মধ্যে বাঁচবে (আপনার বাছা হার)</span><span id="saverTxt">২০%</span></p>
+        <p class="res-line">মৌসুমে মোট <strong id="rTotal">–</strong> লিটারের মধ্যে <strong id="rRate">–</strong> বাঁচলে এই হিসাব।</p>
+        <p class="res-line">অর্থাৎ প্রায় <strong id="rSaveN">–</strong> বার সেচের সমান পানি কম লাগবে।</p>
+        <p class="res-warn">এটি উদাহরণমূলক অনুমান। আসল সঞ্চয় জমির মাটি, ফসল ও আবহাওয়ার উপর নির্ভর করে।</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- (ছ) AI মডেল সম্পর্কে -->
+<section class="ai" id="ai-model" aria-labelledby="aiH">
+  <div class="wrap ai-grid">
+    <div>
+      <h2 id="aiH">AI মডেল সম্পর্কে, খোলাখুলি</h2>
+      <p class="sec-lead">মডেল ২, ৪, ৬, ১২ ও ২৪ ঘণ্টা পরে মাটির আর্দ্রতা কত শতাংশ হবে তা আন্দাজ করে।</p>
+      <h3>কীসের উপর শেখানো</h3>
+      <p>Washington State University-র মাঠপর্যায়ের মাটির আর্দ্রতা সেন্সর নেটওয়ার্কের ডেটা (Kaggle ডেটাসেট): ৪২টি জায়গা, ঘণ্টাভিত্তিক, ২০০৭ থেকে ২০১৬ সাল, যুক্তরাষ্ট্র। মূল গবেষক Caley Gasch ও David Brown (WSU)।</p>
+      <p>মাটির উপরের ৩০ সেমি স্তরের আর্দ্রতা প্রতিটি জায়গায় ০–১০০% স্কেলে বদলে নেওয়া হয়েছে। মডেল শুধু আর্দ্রতার ইতিহাস আর দিনের সময় দেখে, কারণ আমাদের ESP32-তে আর কোনো সেন্সর নেই।</p>
+      <h3>পরীক্ষায় কেমন হয়েছে</h3>
+      <p>মডেল আগে দেখেনি এমন ৬টি জায়গায় পরীক্ষা হয়েছে। ২ ঘণ্টা পরের পূর্বাভাসে, যখন মাটি শুকাচ্ছিল, গড় ভুল ছিল ১.০৬ শতাংশ-পয়েন্ট। “কিছুই বদলাবে না” ধরলে সেই ভুল ১.৮০। অর্থাৎ প্রায় ৪১% কম ভুল।</p>
+      <p>বৃষ্টি বা সেচে মাটি হঠাৎ ভিজে উঠলে ভুল ৪ শতাংশ-পয়েন্টের কাছাকাছি। কারণ মডেল আবহাওয়ার আগাম তথ্য পায় না।</p>
+      <h3>সীমাবদ্ধতা</h3>
+      <ul class="limits">
+        <li>ডেটা আমেরিকার। বাংলাদেশের মাটি ও জলবায়ুর সাথে হুবহু মেলে না।</li>
+        <li>মাঠে বসানোর আগে আমাদের নিজের সেন্সরের ডেটা দিয়ে যাচাই ও ফাইন-টিউন দরকার।</li>
+        <li>২৪ ঘণ্টার ইতিহাস জমার আগে পূর্বাভাস পাওয়া যায় না।</li>
+      </ul>
+    </div>
+    <figure class="ai-fig">
+      <svg viewBox="0 0 320 300" role="img" aria-labelledby="aiFigT aiFigD">
+        <title id="aiFigT">২ ঘণ্টা পরের পূর্বাভাসে গড় ভুলের তুলনা</title>
+        <desc id="aiFigD">মাটি শুকানোর সময় “কিছুই বদলাবে না” ধরলে গড় ভুল ১.৮০ শতাংশ-পয়েন্ট, মডেলের ১.০৬ শতাংশ-পয়েন্ট।</desc>
+        <text x="10" y="24" class="t-label" fill="#0F3D3E">গড় ভুল (শতাংশ-পয়েন্ট)</text>
+        <rect class="bar b1" x="40" y="60" width="90" height="180" fill="#8C5A34"/>
+        <rect class="bar b2" x="190" y="134" width="90" height="106" fill="#2272B5"/>
+        <text x="85" y="52" class="t-label bl" fill="#0F3D3E" text-anchor="middle">১.৮০</text>
+        <text x="235" y="126" class="t-label bl" fill="#0F3D3E" text-anchor="middle">১.০৬</text>
+        <text x="85" y="268" class="t-small" fill="#0F3D3E" text-anchor="middle">কিছুই বদলাবে না</text>
+        <text x="235" y="268" class="t-small" fill="#0F3D3E" text-anchor="middle">আমাদের মডেল</text>
+        <line x1="20" y1="240" x2="300" y2="240" stroke="#0F3D3E" stroke-width="2"/>
+      </svg>
+      <figcaption>২ ঘণ্টা পরের পূর্বাভাস, মাটি শুকানোর সময়, নতুন ৬টি জায়গায়। ভুল কম মানে ভালো।</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- (জ) টিম -->
+<section class="team" id="team" aria-labelledby="teamH">
+  <div class="wrap">
+    <h2 id="teamH">টিম</h2>
+    <p class="sec-lead">ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটির মাইক্রোপ্রসেসর কোর্সের প্রজেক্ট। টিমের নাম <a href="https://stratifyxglobal.com" rel="noopener">StratifyX Global</a>।</p>
+    <ul class="people">
+      <li><strong>Gulam Sakaria</strong><span>টিম লিডার</span></li>
+      <li><strong>Ashraful</strong><span>টিম সদস্য</span></li>
+      <li><strong>Hridoy</strong><span>টিম সদস্য</span></li>
+      <li><strong>Zahin</strong><span>টিম সদস্য</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-brand"><strong>AquaSense AI</strong> | Supported by StratifyX Global Group</p>
+    <p class="foot-sub">লক্ষ্য: পানির অপচয় বন্ধ, ভূগর্ভস্থ পানি বাঁচানো, কৃষকের খরচ কমানো।</p>
+    <h3 class="foot-h">ক্রেডিট ও লাইসেন্স</h3>
+    <ul class="credits">
+      <li><strong>মানচিত্র:</strong> <a href="https://www.geoboundaries.org" rel="noopener">geoBoundaries</a> (লাইসেন্স CC0)।</li>
+      <li><strong>মাটি-তথ্য:</strong> Banglapedia (“Seven Soil Tracts”, “Bangladesh Soil”), FAO ও SRDI।</li>
+      <li><strong>পানি-তথ্য:</strong> The Daily Star (“Groundwater abuse takes toll on Barind”; Rushton ও Khan; BMDA-র প্রকৌশলীর বক্তব্য), The Financial Express (Directorate of Groundwater Hydrology ও World Bank-এর যৌথ গবেষণা), Palash et al. (২০১৫), <em>Agricultural Water Management</em>।</li>
+      <li><strong>ফোরকাস্ট প্রশিক্ষণ ডেটা:</strong> Washington State University-র soil moisture sensor network ডেটাসেট (Kaggle), মূল গবেষক Caley Gasch ও David Brown।<span id="kaggleLic"></span></li>
+      <li><strong>আবহাওয়া:</strong> <a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> (ডেটা লাইসেন্স CC BY 4.0)।</li>
+      <li><strong>ফন্ট:</strong> Anek Bangla ও Hind Siliguri, দুটোই SIL Open Font License 1.1 (ফাইল <code>assets/fonts/</code>-এ আছে)।</li>
+    </ul>
+    <p class="foot-note">সেচের পরামর্শগুলো সাধারণ ধারণা। নিজের জমির অবস্থা বুঝে সিদ্ধান্ত নিন।</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="data/bd-divisions.js"></script>
+<script src="data/soil-info.js"></script>
+<script src="js/util.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/player.js"></script>
+<script src="js/pipeline.js"></script>
+<script src="js/map.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/calculator.js"></script>
+</body>
+</html>

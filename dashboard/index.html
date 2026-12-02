@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F3D3E">
+<title>অ্যাডমিন ড্যাশবোর্ড — AquaSense AI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%232272B5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">মূল অংশে যান</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="AquaSense AI — মূল সাইটে ফিরুন">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z" fill="#4FA3E3"/></svg>
+    <span>AquaSense AI</span><em>অ্যাডমিন</em>
+  </a>
+  <div class="top-right">
+    <span id="devicePill" class="pill" hidden></span>
+    <a class="btn ghost" href="/">মূল সাইট</a>
+    <button id="themeBtn" class="btn ghost" type="button" aria-label="হালকা বা গাঢ় থিম বদলান">থিম</button>
+    <button id="logoutBtn" class="btn ghost" type="button" hidden>সাইন আউট</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>সেচ নিয়ন্ত্রণ কেন্দ্র</h1>
+    <p>মাটির আর্দ্রতা, পাম্পের অবস্থা ও পূর্বাভাস এক জায়গায়। দরকার হলে এখান থেকেই পাম্প চালু বা বন্ধ করুন।</p>
+  </div>
+</div>
+
+<main id="content">
+  <!-- লগইন -->
+  <section id="login" class="card narrow" hidden>
+    <h1>অ্যাডমিন লগইন</h1>
+    <p class="muted">আপনার AquaSense AI সার্ভারের অ্যাডমিন টোকেন দিন। টোকেন শুধু এই ব্রাউজার ট্যাবে থাকে।</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="tokenInput">অ্যাডমিন টোকেন</label>
+      <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" required>
+      <details>
+        <summary>সার্ভারের ঠিকানা</summary>
+        <label for="apiInput">API URL</label>
+        <input id="apiInput" type="url" spellcheck="false" placeholder="https://your-service.onrender.com">
+      </details>
+      <button class="btn primary" type="submit">সাইন ইন</button>
+      <p id="loginMsg" class="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- ড্যাশবোর্ড -->
+  <div id="dash" hidden>
+    <div id="banner" class="banner" role="status" hidden></div>
+    <div id="faultBanner" class="banner critical" role="alert" hidden>
+      <strong>&#9888; পাম্পে সমস্যা।</strong> পরপর কয়েকবার চলার পরেও মাটি ভেজেনি। পানির ট্যাংক, পাইপ ও পাম্প দেখুন।
+    </div>
+
+    <section class="tiles" aria-label="এখনকার মান">
+      <article class="card tile">
+        <h2>মাটির আর্দ্রতা</h2>
+        <div class="big"><span id="moistureVal">&ndash;</span><small>%</small></div>
+        <div class="meter" role="img" aria-label="আর্দ্রতার মিটার" id="meter">
+          <div class="fill" id="meterFill"></div>
+          <span class="tick" style="left:30%"></span><span class="tick" style="left:60%"></span>
+        </div>
+        <div class="meter-scale"><span style="left:30%">30</span><span style="left:60%">60</span></div>
+        <p class="zones"><span class="dry">শুকনো (৩০-এর নিচে)</span><span class="ok">ঠিক আছে</span><span class="wet">ভেজা (৬০-এর উপরে)</span></p>
+      </article>
+
+      <article class="card tile">
+        <h2>পাম্প</h2>
+        <div class="big small"><span id="pumpVal">&ndash;</span></div>
+        <p id="pumpReason" class="muted"></p>
+      </article>
+
+      <article class="card tile">
+        <h2>আবহাওয়া</h2>
+        <div class="big small"><span id="tempVal">&ndash;</span><small>&deg;C</small></div>
+        <p class="muted" id="weatherLine">&nbsp;</p>
+      </article>
+
+      <article class="card tile">
+        <h2>শেষ রিডিং</h2>
+        <div class="big small"><span id="ageVal">&ndash;</span></div>
+        <p class="muted" id="whenLine">&nbsp;</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>মাটির আর্দ্রতার ইতিহাস</h2>
+        <div class="seg" role="group" aria-label="কতগুলো রিডিং দেখাবেন" id="rangeSeg">
+          <button type="button" data-n="100" class="on">100</button>
+          <button type="button" data-n="300">300</button>
+          <button type="button" data-n="1000">1000</button>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="false">
+        <span><i class="key line"></i>মাটির আর্দ্রতা (%)</span>
+        <span><i class="key wash"></i>পাম্প চলছিল</span>
+        <span class="muted">ড্যাশ রেখা: ডিভাইসের ৩০% ও ৬০% সীমা</span>
+      </div>
+      <div id="chart" class="chart"></div>
+      <p id="chartNote" class="muted small-note"></p>
+      <details class="tableview"><summary>টেবিল হিসেবে দেখুন</summary><div id="histTable" class="tablewrap"></div></details>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <h2>পূর্বাভাস</h2>
+        <p class="muted" id="forecastNote"></p>
+        <table class="mini" id="forecastTable"><tbody></tbody></table>
+      </section>
+
+      <section class="card" id="manualCard">
+        <h2>হাতে পাম্প নিয়ন্ত্রণ</h2>
+        <p id="manualState" class="manual-state">&ndash;</p>
+        <div class="row">
+          <label for="minutesSel">কতক্ষণের জন্য</label>
+          <select id="minutesSel"></select>
+        </div>
+        <div class="row buttons">
+          <button id="onBtn" class="btn primary" type="button">পাম্প চালু করুন</button>
+          <button id="offBtn" class="btn" type="button">পাম্প বন্ধ করুন</button>
+          <button id="autoBtn" class="btn ghost" type="button">স্বয়ংক্রিয় মোডে ফিরুন</button>
+        </div>
+        <p id="manualMsg" class="msg" role="status"></p>
+        <p class="muted small-note">ডিভাইস পরের রিপোর্টে (প্রায় এক মিনিটের মধ্যে) নির্দেশটি নেয়। পাম্প নিজে ৬০ সেকেন্ড চলার পর থামে এবং আবার চালু হওয়ার আগে ২ মিনিট অপেক্ষা করে, তাই লম্বা সময় দিলে ৬০ সেকেন্ডের চলা বারবার হবে। ৬০%-এর উপরে চালু এবং ৩০%-এর নিচে বন্ধ নির্দেশও কাজ করে। সময় শেষ হলে পাম্প নিজে থেকে স্বয়ংক্রিয় মোডে ফেরে।</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>সাম্প্রতিক সিদ্ধান্ত</h2>
+        <button id="csvBtn" class="btn" type="button">সব তথ্য ডাউনলোড (CSV)</button>
+      </div>
+      <div class="tablewrap"><table id="logTable" class="log"></table></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>আবহাওয়ার তথ্য <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> থেকে, লাইসেন্স <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>। আর্দ্রতার পূর্বাভাস ও সেচের পরামর্শ ছোট ডেমো-মাত্রার মডেল থেকে আসে। ৩০% ও ৬০% সীমা সবসময় ডিভাইস নিজেই মানে।</p>
+  <p><a href="https://github.com/gulamsakaria/aquasense-ai-server" target="_blank" rel="noopener">GitHub-এ সোর্স কোড</a></p>
+</footer>
+
+<div id="tip" class="tip" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
