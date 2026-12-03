@@ -1,0 +1,36 @@
+{
+ "feats": [
+  "m",
+  "lag_1",
+  "lag_2",
+  "lag_3",
+  "lag_6",
+  "lag_12",
+  "lag_24",
+  "diff_1",
+  "diff_2",
+  "diff_3",
+  "diff_6",
+  "diff_12",
+  "diff_24",
+  "rmean_6",
+  "rstd_6",
+  "rmean_24",
+  "rstd_24",
+  "rmin_24",
+  "rmax_24",
+  "hour_sin",
+  "hour_cos"
+ ],
+ "HZ": [
+  2,
+  4,
+  6,
+  12,
+  24
+ ],
+ "lightgbm": "4.6.0",
+ "target": "আর্দ্রতার পরিবর্তন (শতাংশ-পয়েন্ট) = ভবিষ্যৎ - বর্তমান",
+ "min_history_hours": 25,
+ "input_scale": "০-১০০% (ক্যালিব্রেটেড সেন্সর)"
+}

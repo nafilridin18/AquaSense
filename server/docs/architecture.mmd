@@ -1,0 +1,24 @@
+flowchart LR
+    ESP["<b>ESP32</b><br/>soil sensor + pump<br/><i>30/60 % rules and 60 s cut-off<br/>always enforced on the device</i>"]
+    WEB["<b>Dashboard</b><br/>aquasense-ai.stratifyxglobal.com"]
+
+    subgraph Render["Render: free web service (FastAPI)"]
+        REC["In-memory recorder<br/>history · faults · manual override"]
+        API["/predict · /api/*"]
+        M1["Model 1<br/>irrigation"]
+        M2["Model 2<br/>moisture forecast"]
+    end
+
+    DB[("Neon Postgres")]
+    MAIL["Resend / Brevo<br/>(e-mail)"]
+    WX["Open-Meteo<br/>(weather)"]
+
+    ESP -- "POST /predict every 30 s<br/>HTTPS + X-API-Key" --> API
+    API -- "{pump: 0 or 1}" --> ESP
+    WEB -- "admin token:<br/>read data, manual pump" --> API
+    API --- REC
+    API --- M1
+    API --- M2
+    REC -- "one batch<br/>every 20 min" --> DB
+    REC -- "alert: pump has<br/>no effect" --> MAIL
+    REC -. "weather cached<br/>10 min" .- WX

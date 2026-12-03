@@ -1,0 +1,146 @@
+{
+ "data": "WSU field-scale soil moisture sensor network (Kaggle), VW_30cm, hourly, 42 locations, 2007-2016",
+ "split": "লোকেশন ধরে: train 30 / val 6 / test 6",
+ "loss": "huber",
+ "metrics_per_horizon": [
+  {
+   "split": "val",
+   "h": 2,
+   "trees": 732,
+   "BAL_model": 1.548,
+   "BAL_persist": 1.9989999532699585,
+   "drying_model": 1.347,
+   "drying_persist": 2.3399999141693115,
+   "BAL_গেইন_%": 22.6
+  },
+  {
+   "split": "test",
+   "h": 2,
+   "trees": 732,
+   "BAL_model": 1.304,
+   "BAL_persist": 1.6610000133514404,
+   "drying_model": 1.088,
+   "drying_persist": 1.7990000247955322,
+   "BAL_গেইন_%": 21.5
+  },
+  {
+   "split": "val",
+   "h": 4,
+   "trees": 843,
+   "BAL_model": 1.598,
+   "BAL_persist": 2.0309998989105225,
+   "drying_model": 1.304,
+   "drying_persist": 2.4179999828338623,
+   "BAL_গেইন_%": 21.3
+  },
+  {
+   "split": "test",
+   "h": 4,
+   "trees": 843,
+   "BAL_model": 1.356,
+   "BAL_persist": 1.722000002861023,
+   "drying_model": 1.064,
+   "drying_persist": 1.9529999494552612,
+   "BAL_গেইন_%": 21.3
+  },
+  {
+   "split": "val",
+   "h": 6,
+   "trees": 465,
+   "BAL_model": 1.585,
+   "BAL_persist": 2.0209999084472656,
+   "drying_model": 1.299,
+   "drying_persist": 2.4630000591278076,
+   "BAL_গেইন_%": 21.6
+  },
+  {
+   "split": "test",
+   "h": 6,
+   "trees": 465,
+   "BAL_model": 1.398,
+   "BAL_persist": 1.781999945640564,
+   "drying_model": 1.101,
+   "drying_persist": 2.0840001106262207,
+   "BAL_গেইন_%": 21.5
+  },
+  {
+   "split": "val",
+   "h": 12,
+   "trees": 298,
+   "BAL_model": 1.661,
+   "BAL_persist": 2.122999906539917,
+   "drying_model": 1.357,
+   "drying_persist": 2.6510000228881836,
+   "BAL_গেইন_%": 21.8
+  },
+  {
+   "split": "test",
+   "h": 12,
+   "trees": 298,
+   "BAL_model": 1.581,
+   "BAL_persist": 2.00600004196167,
+   "drying_model": 1.265,
+   "drying_persist": 2.4210000038146973,
+   "BAL_গেইন_%": 21.2
+  },
+  {
+   "split": "val",
+   "h": 24,
+   "trees": 262,
+   "BAL_model": 1.977,
+   "BAL_persist": 2.4110000133514404,
+   "drying_model": 1.612,
+   "drying_persist": 2.9839999675750732,
+   "BAL_গেইন_%": 18.0
+  },
+  {
+   "split": "test",
+   "h": 24,
+   "trees": 262,
+   "BAL_model": 1.959,
+   "BAL_persist": 2.381999969482422,
+   "drying_model": 1.584,
+   "drying_persist": 2.8970000743865967,
+   "BAL_গেইন_%": 17.8
+  }
+ ],
+ "event_eval_below_30_within_12h": [
+  {
+   "split": "val",
+   "পদ্ধতি": "মডেল",
+   "সারি": 29695,
+   "আসল_ঘটনা_হার": "2.9%",
+   "precision": 0.751953125,
+   "recall": 0.44560185185185186,
+   "ETA_ভুল_ঘণ্টা": 2.2666576827279705
+  },
+  {
+   "split": "val",
+   "পদ্ধতি": "ট্রেন্ড-বেসলাইন",
+   "সারি": 29695,
+   "আসল_ঘটনা_হার": "2.9%",
+   "precision": 0.2132596685082873,
+   "recall": 0.22337962962962962,
+   "ETA_ভুল_ঘণ্টা": 3.2549596731526864
+  },
+  {
+   "split": "test",
+   "পদ্ধতি": "মডেল",
+   "সারি": 29769,
+   "আসল_ঘটনা_হার": "4.0%",
+   "precision": 0.8448795180722891,
+   "recall": 0.4702430846605197,
+   "ETA_ভুল_ঘণ্টা": 2.3488351874272086
+  },
+  {
+   "split": "test",
+   "পদ্ধতি": "ট্রেন্ড-বেসলাইন",
+   "সারি": 29769,
+   "আসল_ঘটনা_হার": "4.0%",
+   "precision": 0.3059532780708365,
+   "recall": 0.3403185247275775,
+   "ETA_ভুল_ঘণ্টা": 2.689732591139859
+  }
+ ],
+ "limitations": "যুক্তরাষ্ট্রের ডেটা; বাংলাদেশের নিজস্ব সেন্সরে যাচাই বাকি; ২৫ ঘণ্টার ইতিহাস লাগে"
+}

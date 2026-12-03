@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AquaSense AI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%232a78d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z" fill="var(--series-1)"/></svg>
+    <span>AquaSense AI</span>
+  </div>
+  <div class="top-right">
+    <span id="devicePill" class="pill" hidden></span>
+    <button id="themeBtn" class="btn ghost" type="button" aria-label="Switch light / dark theme">Theme</button>
+    <button id="logoutBtn" class="btn ghost" type="button" hidden>Sign out</button>
+  </div>
+</header>
+
+<main>
+  <!-- ------------------------------------------------------------------ login -->
+  <section id="login" class="card narrow" hidden>
+    <h1>Sign in</h1>
+    <p class="muted">Enter the admin token of your AquaSense AI server. It is kept only for this browser tab.</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="tokenInput">Admin token</label>
+      <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" required>
+      <details>
+        <summary>Server address</summary>
+        <label for="apiInput">API URL</label>
+        <input id="apiInput" type="url" spellcheck="false" placeholder="https://your-service.onrender.com">
+      </details>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p id="loginMsg" class="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- --------------------------------------------------------------- dashboard -->
+  <div id="dash" hidden>
+    <div id="banner" class="banner" role="status" hidden></div>
+    <div id="faultBanner" class="banner critical" role="alert" hidden>
+      <strong>&#9888; Pump problem.</strong> The pump ran several times in a row without the soil getting wetter. Check the water tank, the pipe and the pump.
+    </div>
+
+    <section class="tiles" aria-label="Current values">
+      <article class="card tile">
+        <h2>Soil moisture</h2>
+        <div class="big"><span id="moistureVal">&ndash;</span><small>%</small></div>
+        <div class="meter" role="img" aria-label="Moisture meter" id="meter">
+          <div class="fill" id="meterFill"></div>
+          <span class="tick" style="left:30%"></span><span class="tick" style="left:60%"></span>
+        </div>
+        <div class="meter-scale"><span style="left:30%">30</span><span style="left:60%">60</span></div>
+      </article>
+
+      <article class="card tile">
+        <h2>Pump</h2>
+        <div class="big small"><span id="pumpVal">&ndash;</span></div>
+        <p id="pumpReason" class="muted"></p>
+      </article>
+
+      <article class="card tile">
+        <h2>Weather</h2>
+        <div class="big small"><span id="tempVal">&ndash;</span><small>&deg;C</small></div>
+        <p class="muted" id="weatherLine">&nbsp;</p>
+      </article>
+
+      <article class="card tile">
+        <h2>Last reading</h2>
+        <div class="big small"><span id="ageVal">&ndash;</span></div>
+        <p class="muted" id="whenLine">&nbsp;</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Soil moisture history</h2>
+        <div class="seg" role="group" aria-label="How many readings to show" id="rangeSeg">
+          <button type="button" data-n="100" class="on">100</button>
+          <button type="button" data-n="300">300</button>
+          <button type="button" data-n="1000">1000</button>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="false">
+        <span><i class="key line"></i>Soil moisture (%)</span>
+        <span><i class="key wash"></i>Pump running</span>
+        <span class="muted">Dashed lines: the 30 % and 60 % firmware limits</span>
+      </div>
+      <div id="chart" class="chart"></div>
+      <p id="chartNote" class="muted small-note"></p>
+      <details class="tableview"><summary>Show as table</summary><div id="histTable" class="tablewrap"></div></details>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <h2>Forecast</h2>
+        <p class="muted" id="forecastNote"></p>
+        <table class="mini" id="forecastTable"><tbody></tbody></table>
+      </section>
+
+      <section class="card" id="manualCard">
+        <h2>Manual pump control</h2>
+        <p id="manualState" class="manual-state">&ndash;</p>
+        <div class="row">
+          <label for="minutesSel">Duration</label>
+          <select id="minutesSel"></select>
+        </div>
+        <div class="row buttons">
+          <button id="onBtn" class="btn primary" type="button">Pump ON</button>
+          <button id="offBtn" class="btn" type="button">Pump OFF</button>
+          <button id="autoBtn" class="btn ghost" type="button">Back to automatic</button>
+        </div>
+        <p id="manualMsg" class="msg" role="status"></p>
+        <p class="muted small-note">The device picks the command up at its next report (within about a minute). The pump itself still stops after 60 seconds and waits 2 minutes before it can start again, so a longer duration means repeated 60-second runs. A command also works above 60 % (ON) and below 30 % (OFF), ends by itself, and then the pump returns to automatic.</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Latest decisions</h2>
+        <button id="csvBtn" class="btn" type="button">Download all data (CSV)</button>
+      </div>
+      <div class="tablewrap"><table id="logTable" class="log"></table></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed
+  <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+  Moisture forecast and irrigation advice come from small demo-level models; the 30&nbsp;% / 60&nbsp;% limits are always enforced by the device.</p>
+  <p><a href="https://github.com/gulamsakaria/aquasense-ai-server" target="_blank" rel="noopener">Source code on GitHub</a></p>
+</footer>
+
+<div id="tip" class="tip" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

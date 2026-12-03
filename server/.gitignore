@@ -1,0 +1,27 @@
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+secrets.h
+firmware/secrets.h
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Local dev databases
+*.db
+*.sqlite3
+
+# Pickles: only the small Model 1 file is committed (Model 2 is loaded from the
+# text boosters in models/forecast/boosters/, never from a pickle)
+*.pkl
+!models/irrigation/irrigation_model.pkl
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

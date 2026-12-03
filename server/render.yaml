@@ -1,0 +1,43 @@
+# Render Blueprint: New > Blueprint > pick this repository. Render asks for every variable
+# marked "sync: false" once, during the first creation. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: aquasense-ai-server
+    runtime: python                 # the Python version comes from .python-version (3.13)
+    plan: free                      # 512 MB RAM, 0.1 CPU; the models use about 220 MB
+    region: singapore               # closest to Bangladesh; cannot be changed later
+    buildCommand: pip install -r requirements.txt
+    # ONE worker only: the live state (history, fault detection, manual override) is kept in memory.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health        # cheap: never touches the database
+    autoDeployTrigger: commit
+    envVars:
+      # --- secrets: typed into the Render dashboard, never stored in git ---
+      - key: DEVICE_API_KEY         # the ESP32 sends it as X-API-Key (same value as AI_API_KEY in secrets.h)
+        sync: false
+      - key: ADMIN_TOKEN            # website login + manual pump (16+ characters)
+        sync: false
+      - key: DATABASE_URL           # Neon POOLED connection string (host contains "-pooler")
+        sync: false
+      - key: EMAIL_API_KEY          # Resend or Brevo API key
+        sync: false
+      - key: ALERT_TO_EMAIL
+        sync: false
+      - key: ALERT_FROM             # e.g. AquaSense AI <alerts@your-verified-domain>
+        sync: false
+      # --- the field: used for the weather forecast (Open-Meteo) ---
+      - key: LAT
+        sync: false
+      - key: LON
+        sync: false
+      # --- settings ---
+      - key: EMAIL_PROVIDER         # resend | brevo
+        value: resend
+      - key: ALLOWED_ORIGINS        # the dashboard; the browser may only call the API from here
+        value: https://aquasense-ai.stratifyxglobal.com
+      - key: DB_FLUSH_SECONDS       # batch writes so Neon Free can sleep (see README)
+        value: "1200"
+      - key: RETENTION_DAYS
+        value: "180"
+      - key: MANUAL_MAX_MINUTES
+        value: "30"

@@ -1,0 +1,214 @@
+--- a/aquasense_ai_v6.ino	2026-11-11 01:24:45.464784258 +0600
++++ b/aquasense_ai_v7.ino	2026-11-11 01:24:45.466039556 +0600
+@@ -1,5 +1,5 @@
+ /*
+-  AquaSense AI - v6 (soil + AI server + 2 WiFi)
++  AquaSense AI - v7 (soil + AI server over HTTPS + 2 WiFi)
+   Soil: GPIO 34 | Pump: GPIO 27 -> 1k -> 2N2222A Base (HIGH = ON)
+   Calibrate: Serial Monitor-e 'd' (shukno mati), 'w' (bhejа mati) pathan
+ 
+@@ -8,6 +8,15 @@
+    2) Email-e moisture % o somoy, ar duita email-er majhe minimum biroti
+    3) Pump chalar somoy WiFi re-scan hobe na (pump bondher sidhhanto atkabe na)
+   Library lagbe: ESP Mail Client (Mobizt). Baki sob ESP32 core-e ache.
++
++  v7 (changes to v6 - see CHANGES_v6_to_v7.diff):
++   1) Secrets (WiFi, Gmail, server URL, API key) moved to secrets.h (never committed)
++   2) AI server enabled: HTTPS + X-API-Key header, short timeouts while the pump runs
++   3) The 60 s pump cut-off is re-checked after every blocking call (AI request, e-mail)
++   4) No fresh server answer -> the middle band (30-60 %) is OFF (FALLBACK_MID_BAND_ON)
++   5) Manual command from the website: {"pump":1,"manual":1} / {"pump":0,"manual":1}
++      overrides the 30/60 limits while it is fresh (max. 90 s old). The 60 s maximum run,
++      the lock-out and the sensor-error shutdown ALWAYS win, also over a manual command.
+ */
+ 
+ #include <WiFi.h>
+@@ -17,22 +26,9 @@
+ #include <ESP_Mail_Client.h>
+ #include <Preferences.h>
+ 
+-// =====================================================================
+-// ⚠️ গোপন তথ্য: এই ব্লকে সব পাসওয়ার্ড আছে।
+-// রেপো PRIVATE থাকলে সমস্যা নেই। PUBLIC করার আগে এই ব্লক সরিয়ে ফেলুন
+-// এবং WiFi পাসওয়ার্ড বদলে Gmail App Password বাতিল করে নতুন বানান।
+-// =====================================================================
+-#define WIFI1_SSID "YOUR_WIFI_NAME"
+-#define WIFI1_PASS "YOUR_WIFI_PASSWORD"
+-#define WIFI2_SSID "PREVIOUS_WIFI_NAME"        // <-- আগের WiFi-র নাম
+-#define WIFI2_PASS "PREVIOUS_WIFI_PASSWORD"    // <-- আগের WiFi-র পাসওয়ার্ড
+-
+-#define SMTP_HOST           "smtp.gmail.com"
+-#define SMTP_PORT           465
+-#define SENDER_EMAIL        "YOUR_SENDER@gmail.com"       // <-- পাঠানোর Gmail
+-#define SENDER_APP_PASSWORD "YOUR_APP_PASSWORD"           // <-- ১৬ অক্ষরের App Password (ফাঁকা ছাড়া)
+-#define RECIPIENT_EMAIL     "YOUR_RECIPIENT@gmail.com"    // <-- যে ঠিকানায় অ্যালার্ট যাবে
+-// =====================================================================
++// Secrets live in secrets.h next to this file (copy secrets.example.h and fill it in).
++// secrets.h is in .gitignore: never commit it, never paste it in chat.
++#include "secrets.h"
+ 
+ const int SOIL_PIN = 34;
+ const int PUMP_PIN = 27;
+@@ -42,12 +38,15 @@
+ const int WET_PERCENT = 60;   // এর উপরে -> সেচ অবশ্যই বন্ধ (AI যা-ই বলুক)
+ 
+ // ===== AI সার্ভার =====
+-// সার্ভার রেডি না হওয়া পর্যন্ত false রাখুন (তখন ঠিক v4-এর মতো চলবে)
+-const bool  AI_ENABLED = false;
+-const char* AI_URL     = "https://YOUR-API.onrender.com/predict";
++// AI_URL and AI_API_KEY come from secrets.h. false = ignore the server (v4 behaviour).
++const bool  AI_ENABLED = true;
++const char* AI_URL     = SERVER_PREDICT_URL;
+ const char* DEVICE_ID  = "aquasense-1";
+ const unsigned long AI_INTERVAL_MS = 30UL * 1000UL;
+-const int           AI_TIMEOUT_MS  = 6000;
++const int           AI_TIMEOUT_PUMP_ON_MS  = 5000;    // pump running: never wait long
++const int           AI_TIMEOUT_PUMP_OFF_MS = 20000;   // pump off: a free server may need time to wake up
++// No fresh server answer: false = middle band (30-60 %) stays OFF, true = water up to 60 % like v4.
++const bool FALLBACK_MID_BAND_ON = false;
+ 
+ // ===== পাম্প সুরক্ষা =====
+ const unsigned long MAX_PUMP_RUN_MS = 60UL * 1000UL;        // একটানা সর্বোচ্চ চলার সময় (নিজের পাম্পে টিউন করুন)
+@@ -58,6 +57,9 @@
+ const unsigned long EMAIL_RETRY_MS    = 60UL * 1000UL;      // ব্যর্থ হলে আবার চেষ্টা
+ const unsigned long EMAIL_MIN_GAP_MS  = 3UL * 60UL * 1000UL; // দুই সফল ইমেইলের মাঝে ন্যূনতম বিরতি
+ const unsigned long WIFI_RETRY_MS     = 15UL * 1000UL;
++// An e-mail blocks the loop. While the pump runs, only send if the pump still has this much
++// time left before the 60 s cut-off (the e-mail goes out ~3 s after the pump started).
++const unsigned long EMAIL_BLOCK_BUDGET_MS = 30UL * 1000UL;
+ 
+ Preferences prefs;
+ WiFiMulti wifiMulti;
+@@ -76,6 +78,7 @@
+ unsigned long lastReadMs = 0, lastWifiTryMs = 0;
+ 
+ int aiPump = -1;                 // -1 = উত্তর নেই, 0 = বন্ধ, 1 = চালু
++bool aiManual = false;           // the last answer was a manual command from the website
+ unsigned long aiLastOkMs = 0;
+ unsigned long lastAiMs = 0;
+ 
+@@ -92,6 +95,16 @@
+   if (pumpRunning) { pumpRunning = false; Serial.println("[Pump] OFF"); }
+ }
+ 
++// The hard safety limit: called every second AND after every blocking call (AI request, e-mail).
++void enforcePumpLimits() {
++  unsigned long t = millis();
++  if (pumpRunning && (t - pumpStartMs > MAX_PUMP_RUN_MS)) {
++    pumpOff();
++    lockoutUntilMs = t + PUMP_LOCKOUT_MS;
++    Serial.println("[Safety] Max run time reached. Pump locked OFF for a while.");
++  }
++}
++
+ int readRawAveraged() {
+   long sum = 0;
+   for (int i = 0; i < 20; i++) { sum += analogRead(SOIL_PIN); delay(3); }
+@@ -155,6 +168,7 @@
+   if (now - emailEventMs < EMAIL_DELAY_MS) return;
+   if (lastEmailOkMs != 0 && (now - lastEmailOkMs < EMAIL_MIN_GAP_MS)) return;   // ইমেইলের বন্যা ঠেকানো
+   if (emailEverTried && (now - lastEmailTryMs < EMAIL_RETRY_MS)) return;
++  if (pumpRunning && (now - pumpStartMs) + EMAIL_BLOCK_BUDGET_MS >= MAX_PUMP_RUN_MS) return;   // would delay the cut-off
+   lastEmailTryMs = now; emailEverTried = true;
+ 
+   bool ok;
+@@ -165,6 +179,7 @@
+     String body = String("The soil moisture reached the target level (") + lastMoisture + "%). The pump is OFF.";
+     ok = sendEmail("AquaSense AI: Soil is WET", body.c_str());
+   }
++  enforcePumpLimits();                       // the e-mail blocked the loop: re-check the cut-off at once
+   if (ok) { pendingEmail = 0; emailEverTried = false; lastEmailOkMs = millis(); }
+ }
+ 
+@@ -175,22 +190,27 @@
+ }
+ 
+ // সার্ভারকে জিজ্ঞেস করে: 1 = পাম্প চালু, 0 = বন্ধ, -1 = ব্যর্থ
+-// পাঠায়:  {"device":"aquasense-1","moisture":42,"pump":0}
+-// আশা করে: {"pump":1}
+-int askAI(int moisture) {
++// পাঠায়:  {"device":"aquasense-1","moisture":42,"pump":0}   (header X-API-Key)
++// আশা করে: {"pump":1}  অথবা  {"pump":1,"manual":1}  (manual = website-এর হাতে-দেওয়া কমান্ড)
++int askAI(int moisture, bool &manual) {
++  manual = false;
++  const int timeoutMs = pumpRunning ? AI_TIMEOUT_PUMP_ON_MS : AI_TIMEOUT_PUMP_OFF_MS;
+   HTTPClient http;
+   WiFiClientSecure secureClient;
+   WiFiClient plainClient;
+ 
+   if (String(AI_URL).startsWith("https")) {
+-    secureClient.setInsecure();            // ডেমোর জন্য; পরে সার্টিফিকেট যাচাই যোগ করা যাবে
++    secureClient.setInsecure();            // TODO: pin the server's root CA (setCACert). Until then a man in the
++                                           // middle could read the API key; the 30/60 limits stay on the device.
++    secureClient.setTimeout(timeoutMs / 1000 + 1);
+     http.begin(secureClient, AI_URL);
+   } else {
+     http.begin(plainClient, AI_URL);       // লোকাল টেস্টের জন্য http://
+   }
+-  http.setConnectTimeout(AI_TIMEOUT_MS);
+-  http.setTimeout(AI_TIMEOUT_MS);
++  http.setConnectTimeout(timeoutMs);
++  http.setTimeout(timeoutMs);
+   http.addHeader("Content-Type", "application/json");
++  http.addHeader("X-API-Key", AI_API_KEY);
+ 
+   String body = String("{\"device\":\"") + DEVICE_ID +
+                 "\",\"moisture\":" + moisture +
+@@ -203,8 +223,9 @@
+     resp.replace(" ", "");
+     if (resp.indexOf("\"pump\":1") >= 0)      result = 1;
+     else if (resp.indexOf("\"pump\":0") >= 0) result = 0;
++    if (result >= 0 && resp.indexOf("\"manual\":1") >= 0) manual = true;
+   }
+-  Serial.printf("[AI] http=%d -> pump=%d\n", code, result);
++  Serial.printf("[AI] http=%d -> pump=%d%s\n", code, result, manual ? " (manual)" : "");
+   http.end();
+   return result;
+ }
+@@ -230,7 +251,7 @@
+   digitalWrite(PUMP_PIN, LOW);
+   Serial.begin(115200);
+   delay(500);
+-  Serial.println("\n=== AquaSense AI v6 ===");
++  Serial.println("\n=== AquaSense AI v7 ===");
+ 
+   prefs.begin("aquasense", false);
+   rawDry = prefs.getInt("dry", rawDry);
+@@ -279,27 +300,28 @@
+ 
+     else {
+       // ১) সুরক্ষা: একটানা বেশি সময় চললে জোর করে বন্ধ
+-      if (pumpRunning && (now - pumpStartMs > MAX_PUMP_RUN_MS)) {
+-        pumpOff();
+-        lockoutUntilMs = now + PUMP_LOCKOUT_MS;
+-        Serial.println("[Safety] Max run time reached. Pump locked OFF for a while.");
+-      }
++      enforcePumpLimits();
+ 
+       // ২) AI সার্ভারকে জিজ্ঞেস (প্রতি AI_INTERVAL_MS পরপর)
+       if (AI_ENABLED && WiFi.status() == WL_CONNECTED && (now - lastAiMs >= AI_INTERVAL_MS)) {
+         lastAiMs = now;
+-        int r = askAI(moisture);
+-        if (r >= 0) { aiPump = r; aiLastOkMs = now; }
++        bool manual = false;
++        int r = askAI(moisture, manual);      // blocks: up to 5 s (pump ON) / 20 s (pump OFF)
++        now = millis();                       // time has passed: never decide with the old value
++        enforcePumpLimits();                  // ... and re-check the 60 s cut-off right away
++        if (r >= 0) { aiPump = r; aiManual = manual; aiLastOkMs = now; }
+       }
+       bool aiFresh = AI_ENABLED && aiPump >= 0 && (now - aiLastOkMs < 3 * AI_INTERVAL_MS);
++      bool manualFresh = aiFresh && aiManual;
+ 
+       // ৩) সিদ্ধান্ত
+       bool want;
+-      if (now < lockoutUntilMs)            want = false;            // লকআউট চলছে
++      if (now < lockoutUntilMs)            want = false;            // লকআউট চলছে (manual-ও এটা ভাঙতে পারে না)
++      else if (manualFresh)                want = (aiPump == 1);    // website-এর হাতে-দেওয়া কমান্ড (৯০ সেকেন্ডের বেশি পুরনো হলে আর মানা হয় না)
+       else if (moisture >= WET_PERCENT)    want = false;            // যথেষ্ট ভেজা: সবসময় বন্ধ
+       else if (moisture < DRY_PERCENT)     want = true;             // খুব শুকনো: সবসময় চালু
+       else if (aiFresh)                    want = (aiPump == 1);    // মাঝের অংশে AI সিদ্ধান্ত নেয়
+-      else                                 want = true;             // AI নেই: v4-এর মতো (<WET হলে চালু)
++      else                                 want = FALLBACK_MID_BAND_ON;   // সার্ভারের উত্তর নেই
+ 
+       applyPump(want);
+     }

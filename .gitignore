@@ -1,0 +1,28 @@
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+secrets.h
+**/secrets.h
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Local dev databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Archives
+*.zip
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
